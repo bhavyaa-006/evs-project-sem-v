@@ -1,3 +1,10 @@
+Following the `beautify-github-readme` workflow in **Whole-README Mode**, here is the redesigned `README.md` along with two project-native, GitHub-safe SVGs (`assets/readme/hero.svg` and `assets/readme/architecture.svg`) tailored to your **Public Drinking Water Tap Leakage Isolation System (`tap-node-01`)** and **`zen-control-frontend`** dark hardware-telemetry aesthetic.
+
+---
+
+### 1. Copy-Pastable `README.md`
+
+```markdown
 <p align="center">
   <img src="assets/readme/hero.svg" alt="Public Drinking Water Tap Leakage Isolation System (tap-node-01) — ESP32 Hardware Failsafe & Real-Time Telemetry Console" width="100%" />
 </p>
@@ -51,12 +58,40 @@ Open TCP port `8000` if a host firewall is active:
 sudo ufw allow 8000/tcp
 # or firewalld
 sudo firewall-cmd --add-port=8000/tcp
-2. Flash ESP32 Firmware (arduino-cli)Ensure your user is in uucp (Arch Linux) or dialout (Debian/Ubuntu) for /dev/ttyUSB0 access, and disconnect external 5V VIN while flashing over USB if your board lacks VBUS isolation:Basharduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_tap_controller
+
+```
+
+### 2. Flash ESP32 Firmware (`arduino-cli`)
+
+Ensure your user is in `uucp` (Arch Linux) or `dialout` (Debian/Ubuntu) for `/dev/ttyUSB0` access, and disconnect external `5V VIN` while flashing over USB if your board lacks VBUS isolation:
+
+```bash
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_tap_controller
 arduino-cli upload -p /dev/ttyUSB0 --fqbn esp32:esp32:esp32 firmware/esp32_tap_controller
 arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
-Confirm serial boot output within ~2 seconds:Plaintext[WIFI] Connected! IP: 10.42.0.50
-3. Start Backend & DashboardOption A — Single-command launch:Bash./dev.sh
-Option B — Separate terminals:Bash# Terminal 1: FastAPI backend (:8000 reachable at 10.42.0.1:8000)
+
+```
+
+Confirm serial boot output within ~2 seconds:
+
+```text
+[WIFI] Connected! IP: 10.42.0.50
+
+```
+
+### 3. Start Backend & Dashboard
+
+**Option A — Single-command launch:**
+
+```bash
+./dev.sh
+
+```
+
+**Option B — Separate terminals:**
+
+```bash
+# Terminal 1: FastAPI backend (:8000 reachable at 10.42.0.1:8000)
 cd backend
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
@@ -65,7 +100,75 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd frontend
 npm install
 npm run dev -- --host 0.0.0.0
-Open http://localhost:5173 and keep Simulate ESP32 Stream unchecked to view live hardware telemetry.Failsafe State Machine & RecoveryStateTrigger ConditionHardware & Telemetry BehaviorIDLE (NORMAL)Flow < 0.25 L/min (MIN_FLOW_THRESHOLD)Valve remains open (GPIO 26 HIGH); continuousFlowSec resets to 0s. Stopping an active stream increments normalUseCycles and closes the active UsageCycle.FLOWING (NORMAL / WARNING)Flow >= 0.25 L/minAccumulates continuousFlowSec and lifetimeVolumeLitres (Hz / 7.5). At >= 5s (FAULT_LIMIT_SEC / 2), ESP32 reports "WARNING".FAULT_LOCKED (LOCKED)continuousFlowSec >= 10s (FAULT_LIMIT_SEC)lockValveAndWaitForReset() de-energizes relay (GPIO 26 LOW) to snap the NC valve shut, holds Red LED ON (GPIO 25 LOW), pulses buzzer every 350 ms (GPIO 27 LOW), and posts "LOCKED" every 1.5s.Dual Recovery (RESET)GPIO 33 pushbutton press+release or Dashboard Remote Unlock ({"reset": true})Silences buzzer, turns off fault LED, clears session counters, re-energizes relay to open valve, and posts "NORMAL" to /api/telemetry.Hardware Bill of Materials & PinoutESP32 (38-Pin DevKit) Pin MappingComponentESP32 PinFirmware ConstantMode / PolarityWiring & Electrical NotesYF-S201 Flow SensorGPIO 4FLOW_SENSOR_PININPUT_PULLUP, RISING ISR5V pulse stepped down to 3.3V via 10kΩ / 20kΩ voltage divider; 7.5 Hz per L/min5V Single-Channel RelayGPIO 26VALVE_RELAY_PINOUTPUT (RELAY_ACTIVE_LOW = false)HIGH energizes coil to open 12V NC solenoid valve; LOW cuts power to lock shutActive-LOW 3-Pin BuzzerGPIO 27BUZZER_PINOUTPUT (BUZZER_ACTIVE_LOW = true)Pulses every 350 ms (LOW = ON) during FAULT_LOCKEDRed Fault LEDGPIO 25FAULT_LED_PINOUTPUT (LED_ACTIVE_LOW = true)Anode to 3V3 via series resistor, cathode to GPIO 25; solid ON when LOWManual Reset PushbuttonGPIO 33RESET_BTN_PININPUT_PULLUP (to GND)Active-LOW physical unlock with 50 ms debounce + release checkUSB-UART SerialGPIO 1 / 3Serial115200 baud250 ms boot self-test pulse and 1s tabular flow logsPower & Protection RailsComponentFunction12V 2A DC AdapterPrimary power rail supplying the 12V NC solenoid valve and LM2596 buck inputLM2596 5V Buck ConverterRegulates 12V down to 5.0V for ESP32 VIN, YF-S201 VCC, and relay coil (common GND shared)12V NC Solenoid ValveWired across relay COM + NO so power loss or fault lock immediately stops water flow1N4007 Flyback DiodeReverse-biased across solenoid valve terminals (cathode stripe to +12V switched side) to clamp inductive spikes10kΩ & 20kΩ ResistorsVoltage divider protecting GPIO 4 (3.3V tolerant) from YF-S201 5V pulsesAPI & WebSocket ReferenceCORS is enabled for all origins (*). The backend serves both direct ESP32/diagnostic endpoints and the /api/v1/* + WebSocket endpoints used by zen-control-frontend:Method & PathConsumerDescriptionPOST /api/telemetryESP32Ingests telemetry packet, updates state/history/cycles/faults, and returns {"reset": <bool>} (atomically cleared after delivery)GET /api/statusDiagnostics / RESTReturns live tap-node-01 state, online (last_seen < 5s), and last 30 history samplesPOST /api/resetDiagnostics / RESTQueues reset = True for the next ESP32 telemetry responseGET /api/devices/tap-node-01RESTReturns status and history payload for tap-node-01POST /api/devices/tap-node-01/resetRESTQueues reset = True for tap-node-01GET /healthHealthcheckReturns {"status": "ok"}GET /api/v1/devices/tap-node-01zen-control-frontendReturns Device metadata (state, valve_open, online, thresholds)POST /api/v1/devices/tap-node-01/resetzen-control-frontendQueues RESET_FAULT command delivered via /api/telemetryGET /api/v1/analytics/tap-node-01/summaryzen-control-frontendReturns live_flow_lpm, session_volume_l, lifetime_dispensed_l, estimated_water_saved_l, and timer limitsGET /api/v1/analytics/tap-node-01/telemetryzen-control-frontendReturns up to 60 recent TelemetryPacket samples for the live chartGET /api/v1/analytics/tap-node-01/faultszen-control-frontendReturns in-memory FaultEvent recordsGET /api/v1/analytics/tap-node-01/cycleszen-control-frontendReturns in-memory UsageCycle recordsWS /ws/devices/tap-node-01zen-control-frontendStreams TELEMETRY, STATE_CHANGE, COMMAND_ACK, CONFIG_UPDATED, and PING/PONG framesSample ESP32 Telemetry Exchange (POST /api/telemetry)Request (ESP32 → FastAPI):JSON{
+
+```
+
+Open `http://localhost:5173` and keep **Simulate ESP32 Stream** unchecked to view live hardware telemetry.
+
+---
+
+## Failsafe State Machine & Recovery
+
+| State | Trigger Condition | Hardware & Telemetry Behavior |
+| --- | --- | --- |
+| **`IDLE` (`NORMAL`)** | Flow `< 0.25 L/min` (`MIN_FLOW_THRESHOLD`) | Valve remains open (`GPIO 26` `HIGH`); `continuousFlowSec` resets to `0s`. Stopping an active stream increments `normalUseCycles` and closes the active `UsageCycle`. |
+| **`FLOWING` (`NORMAL` / `WARNING`)** | Flow `>= 0.25 L/min` | Accumulates `continuousFlowSec` and `lifetimeVolumeLitres` (`Hz / 7.5`). At `>= 5s` (`FAULT_LIMIT_SEC / 2`), ESP32 reports `"WARNING"`. |
+| **`FAULT_LOCKED` (`LOCKED`)** | `continuousFlowSec >= 10s` (`FAULT_LIMIT_SEC`) | `lockValveAndWaitForReset()` de-energizes relay (`GPIO 26` `LOW`) to snap the NC valve shut, holds Red LED ON (`GPIO 25` `LOW`), pulses buzzer every `350 ms` (`GPIO 27` `LOW`), and posts `"LOCKED"` every `1.5s`. |
+| **Dual Recovery (`RESET`)** | `GPIO 33` pushbutton press+release **or** Dashboard **Remote Unlock** (`{"reset": true}`) | Silences buzzer, turns off fault LED, clears session counters, re-energizes relay to open valve, and posts `"NORMAL"` to `/api/telemetry`. |
+
+---
+
+## Hardware Bill of Materials & Pinout
+
+### ESP32 (38-Pin DevKit) Pin Mapping
+
+| Component | ESP32 Pin | Firmware Constant | Mode / Polarity | Wiring & Electrical Notes |
+| --- | --- | --- | --- | --- |
+| **YF-S201 Flow Sensor** | `GPIO 4` | `FLOW_SENSOR_PIN` | `INPUT_PULLUP`, `RISING` ISR | `5V` pulse stepped down to `3.3V` via `10kΩ / 20kΩ` voltage divider; `7.5 Hz` per `L/min` |
+| **5V Single-Channel Relay** | `GPIO 26` | `VALVE_RELAY_PIN` | `OUTPUT` (`RELAY_ACTIVE_LOW = false`) | `HIGH` energizes coil to open 12V NC solenoid valve; `LOW` cuts power to lock shut |
+| **Active-LOW 3-Pin Buzzer** | `GPIO 27` | `BUZZER_PIN` | `OUTPUT` (`BUZZER_ACTIVE_LOW = true`) | Pulses every `350 ms` (`LOW` = ON) during `FAULT_LOCKED` |
+| **Red Fault LED** | `GPIO 25` | `FAULT_LED_PIN` | `OUTPUT` (`LED_ACTIVE_LOW = true`) | Anode to `3V3` via series resistor, cathode to `GPIO 25`; solid ON when `LOW` |
+| **Manual Reset Pushbutton** | `GPIO 33` | `RESET_BTN_PIN` | `INPUT_PULLUP` (to `GND`) | Active-LOW physical unlock with `50 ms` debounce + release check |
+| **USB-UART Serial** | `GPIO 1 / 3` | `Serial` | `115200` baud | `250 ms` boot self-test pulse and `1s` tabular flow logs |
+
+### Power & Protection Rails
+
+| Component | Function |
+| --- | --- |
+| **12V 2A DC Adapter** | Primary power rail supplying the 12V NC solenoid valve and LM2596 buck input |
+| **LM2596 5V Buck Converter** | Regulates `12V` down to `5.0V` for ESP32 `VIN`, YF-S201 `VCC`, and relay coil (common `GND` shared) |
+| **12V NC Solenoid Valve** | Wired across relay `COM` + `NO` so power loss or fault lock immediately stops water flow |
+| **1N4007 Flyback Diode** | Reverse-biased across solenoid valve terminals (cathode stripe to `+12V` switched side) to clamp inductive spikes |
+| **`10kΩ` & `20kΩ` Resistors** | Voltage divider protecting `GPIO 4` (`3.3V` tolerant) from YF-S201 `5V` pulses |
+
+---
+
+## API & WebSocket Reference
+
+CORS is enabled for all origins (`*`). The backend serves both direct ESP32/diagnostic endpoints and the `/api/v1/*` + WebSocket endpoints used by `zen-control-frontend`:
+
+| Method & Path | Consumer | Description |
+| --- | --- | --- |
+| `POST /api/telemetry` | ESP32 | Ingests telemetry packet, updates state/history/cycles/faults, and returns `{"reset": <bool>}` (atomically cleared after delivery) |
+| `GET /api/status` | Diagnostics / REST | Returns live `tap-node-01` state, `online` (`last_seen < 5s`), and last `30` `history` samples |
+| `POST /api/reset` | Diagnostics / REST | Queues `reset = True` for the next ESP32 telemetry response |
+| `GET /api/devices/tap-node-01` | REST | Returns status and `history` payload for `tap-node-01` |
+| `POST /api/devices/tap-node-01/reset` | REST | Queues `reset = True` for `tap-node-01` |
+| `GET /health` | Healthcheck | Returns `{"status": "ok"}` |
+| `GET /api/v1/devices/tap-node-01` | `zen-control-frontend` | Returns `Device` metadata (`state`, `valve_open`, `online`, thresholds) |
+| `POST /api/v1/devices/tap-node-01/reset` | `zen-control-frontend` | Queues `RESET_FAULT` command delivered via `/api/telemetry` |
+| `GET /api/v1/analytics/tap-node-01/summary` | `zen-control-frontend` | Returns `live_flow_lpm`, `session_volume_l`, `lifetime_dispensed_l`, `estimated_water_saved_l`, and timer limits |
+| `GET /api/v1/analytics/tap-node-01/telemetry` | `zen-control-frontend` | Returns up to `60` recent `TelemetryPacket` samples for the live chart |
+| `GET /api/v1/analytics/tap-node-01/faults` | `zen-control-frontend` | Returns in-memory `FaultEvent` records |
+| `GET /api/v1/analytics/tap-node-01/cycles` | `zen-control-frontend` | Returns in-memory `UsageCycle` records |
+| `WS /ws/devices/tap-node-01` | `zen-control-frontend` | Streams `TELEMETRY`, `STATE_CHANGE`, `COMMAND_ACK`, `CONFIG_UPDATED`, and `PING`/`PONG` frames |
+
+### Sample ESP32 Telemetry Exchange (`POST /api/telemetry`)
+
+**Request (`ESP32 → FastAPI`):**
+
+```json
+{
   "device_id": "tap-node-01",
   "flow_rate_lpm": 2.400,
   "total_liters": 0.3200,
@@ -74,10 +177,24 @@ Open http://localhost:5173 and keep Simulate ESP32 Stream unchecked to view live
   "alarm_active": false,
   "status": "WARNING"
 }
-Response (FastAPI → ESP32):JSON{
+
+```
+
+**Response (`FastAPI → ESP32`):**
+
+```json
+{
   "reset": false
 }
-Repository StructurePlaintextevs-project-sem-v/
+
+```
+
+---
+
+## Repository Structure
+
+```text
+evs-project-sem-v/
 ├── assets/
 │   └── readme/
 │       ├── hero.svg                            # Project-native hardware telemetry hero banner
@@ -103,12 +220,17 @@ Repository StructurePlaintextevs-project-sem-v/
         └── components/                         # TopNavbar, FaultBanner, ValveStatusCard, CutoffTimerGauge,
                                                 # LiveFlowChart, KpiSummaryRow, FaultHistoryTable, UsageCyclesTable, ConfigModal
 
+```
+
+```
+
 ---
 
 ### 2. Project-Native SVG Assets (Save under `assets/readme/`)
 
 #### `assets/readme/hero.svg`
-```
+
+```xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 370" width="1200" height="370" role="img" aria-label="Public Drinking Water Tap Leakage Isolation System Hero Banner">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
@@ -203,3 +325,92 @@ Repository StructurePlaintextevs-project-sem-v/
     </g>
   </g>
 </svg>
+
+```
+
+#### `assets/readme/architecture.svg`
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" role="img" aria-label="tap-node-01 Hardware, FastAPI, and React Architecture Diagram">
+  <defs>
+    <marker id="cyanArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
+    </marker>
+    <marker id="emeraldArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+    </marker>
+  </defs>
+
+  
+  <rect width="1200" height="330" rx="16" fill="#070B14" stroke="#1E293B" stroke-width="1.5" />
+
+  
+  <g transform="translate(32, 28)">
+    <rect width="340" height="274" rx="14" fill="#0F172A" stroke="#334155" />
+    <text x="20" y="32" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700">01 · ESP32 EDGE NODE (10.42.0.50)</text>
+
+    <rect x="20" y="48" width="300" height="54" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="71" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">YF-S201 Flow Metering (GPIO 4)</text>
+    <text x="34" y="90" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">1000ms RISING ISR · 7.5 Hz = 1 L/min</text>
+
+    <rect x="20" y="112" width="300" height="54" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="135" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">12V NC Solenoid + Relay (GPIO 26)</text>
+    <text x="34" y="154" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">10s continuous-flow cutoff · 1N4007 flyback</text>
+
+    <rect x="20" y="176" width="300" height="78" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="199" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Local Alarm &amp; Manual Reset</text>
+    <text x="34" y="219" fill="#FBBF24" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">G25 Red LED (LOW) · G27 Buzzer (350ms)</text>
+    <text x="34" y="238" fill="#6EE7B7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">G33 Reset Button (50ms debounce)</text>
+  </g>
+
+  
+  <line x1="378" y1="145" x2="444" y2="145" stroke="#38BDF8" stroke-width="2" marker-end="url(#cyanArrow)" />
+  <text x="411" y="133" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">POST 1s</text>
+
+  <line x1="444" y1="185" x2="378" y2="185" stroke="#10B981" stroke-width="2" marker-end="url(#emeraldArrow)" />
+  <text x="411" y="203" text-anchor="middle" fill="#6EE7B7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">{"reset"}</text>
+
+  
+  <g transform="translate(452, 28)">
+    <rect width="320" height="274" rx="14" fill="#0F172A" stroke="#334155" />
+    <text x="20" y="32" fill="#34D399" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700">02 · FASTAPI SERVER (:8000)</text>
+
+    <rect x="20" y="48" width="280" height="62" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="72" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Telemetry Ingestion &amp; Ack</text>
+    <text x="34" y="92" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">/api/telemetry · Atomic reset flag</text>
+
+    <rect x="20" y="122" width="280" height="62" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="146" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">In-Memory Time-Series Store</text>
+    <text x="34" y="166" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">60 samples · FaultEvents · UsageCycles</text>
+
+    <rect x="20" y="196" width="280" height="58" rx="9" fill="#064E3B" fill-opacity="0.35" stroke="#10B981" stroke-opacity="0.55" />
+    <text x="34" y="220" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">WebSocket &amp; REST v1 Hub</text>
+    <text x="34" y="239" fill="#A7F3D0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">/ws/devices/tap-node-01 · /api/v1/*</text>
+  </g>
+
+  
+  <line x1="778" y1="145" x2="844" y2="145" stroke="#38BDF8" stroke-width="2" marker-end="url(#cyanArrow)" />
+  <text x="811" y="133" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">WS Live</text>
+
+  <line x1="844" y1="185" x2="778" y2="185" stroke="#10B981" stroke-width="2" marker-end="url(#emeraldArrow)" />
+  <text x="811" y="203" text-anchor="middle" fill="#6EE7B7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">Unlock</text>
+
+  
+  <g transform="translate(852, 28)">
+    <rect width="316" height="274" rx="14" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.55" />
+    <text x="20" y="32" fill="#FBBF24" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700">03 · ZEN-CONTROL-FRONTEND</text>
+
+    <rect x="20" y="48" width="276" height="62" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="72" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Live Flow Chart &amp; Cutoff Gauge</text>
+    <text x="34" y="92" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">React 18 · Recharts · 5s HTTP fallback</text>
+
+    <rect x="20" y="122" width="276" height="62" rx="9" fill="#0B1220" stroke="#1E293B" />
+    <text x="34" y="146" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">KPIs, Fault &amp; Cycle Logs</text>
+    <text x="34" y="166" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">Dispensed L · Water saved · Event audit</text>
+
+    <rect x="20" y="196" width="276" height="58" rx="9" fill="#083344" fill-opacity="0.55" stroke="#06B6D4" stroke-opacity="0.55" />
+    <text x="34" y="220" fill="#67E8F9" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Remote Valve Unlock Control</text>
+    <text x="34" y="239" fill="#A5F3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">POST /api/v1/devices/tap-node-01/reset</text>
+  </g>
+</svg>
+```
