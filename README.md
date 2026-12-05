@@ -1,3 +1,4 @@
+
 <p align="center">
   <img src="assets/readme/hero.svg" alt="Public Drinking Water Tap Leakage Isolation System (tap-node-01) — ESP32 Hardware Failsafe & Real-Time Telemetry Console" width="100%" />
 </p>
@@ -25,8 +26,8 @@
 ### How It Works
 
 1. **Offline-First Edge Failsafe (`firmware/esp32_tap_controller/esp32_tap_controller.ino`)**
-   - Samples YF-S201 Hall-effect pulses over a `1000 ms` ISR window (`7.5 Hz` per `L/min`), enforces the `10s` continuous-flow cutoff (`FAULT_LIMIT_SEC = 10` for bench testing, `300` for 5-minute production runs), snaps the `12V` NC solenoid valve shut, and drives the red LED + `350 ms` pulsing buzzer **100% locally**.
-   - Wi-Fi (`WiFi.setSleep(false)`) and `HTTPClient` calls (`300 ms` connect / `500 ms` read timeout) are strictly non-blocking so hotspot dropouts never interrupt valve isolation.
+   - Samples YF-S201 Hall-effect pulses over a `1000 ms` ISR window (`7.5 Hz` per `L/min`), enforces the `10s` continuous-flow cutoff (`FAULT_LIMIT_SEC = 10` for bench testing, `300` for 5-minute production runs), snaps the `12V` NC solenoid valve shut, and drives the red LED + `350 ms` pulsing buzzer locally on the microcontroller.
+   - Wi-Fi (`WiFi.setSleep(false)`) and `HTTPClient` calls (`300 ms` connect / `500 ms` read timeout) are non-blocking so hotspot dropouts do not interrupt valve isolation.
 2. **In-Memory Telemetry & Command Bridge (`backend/main.py`)**
    - Maintains live `tap-node-01` state (`online` when `last_seen < 5s`), a 60-sample rolling history (`30` returned on `/api/status`), fault events, and usage cycles in memory.
    - Delivers atomic remote unlock flags (`{"reset": true}`) in the `POST /api/telemetry` HTTP response and broadcasts live frames over `WS /ws/devices/tap-node-01`.
@@ -51,12 +52,40 @@ Open TCP port `8000` if a host firewall is active:
 sudo ufw allow 8000/tcp
 # or firewalld
 sudo firewall-cmd --add-port=8000/tcp
-2. Flash ESP32 Firmware (arduino-cli)Ensure your user is in uucp (Arch Linux) or dialout (Debian/Ubuntu) for /dev/ttyUSB0 access, and disconnect external 5V VIN while flashing over USB if your board lacks VBUS isolation:Basharduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_tap_controller
+
+```
+
+### 2. Flash ESP32 Firmware (`arduino-cli`)
+
+Ensure your user is in `uucp` (Arch Linux) or `dialout` (Debian/Ubuntu) for `/dev/ttyUSB0` access, and disconnect external `5V VIN` / `V5` while flashing over USB if your board lacks VBUS isolation:
+
+```bash
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware/esp32_tap_controller
 arduino-cli upload -p /dev/ttyUSB0 --fqbn esp32:esp32:esp32 firmware/esp32_tap_controller
 arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
-Confirm serial boot output within ~2 seconds:Plaintext[WIFI] Connected! IP: 10.42.0.50
-3. Start Backend & DashboardOption A — Single-command launch:Bash./dev.sh
-Option B — Separate terminals:Bash# Terminal 1: FastAPI backend (:8000 reachable at 10.42.0.1:8000)
+
+```
+
+Confirm serial boot output within ~2 seconds:
+
+```text
+[WIFI] Connected! IP: 10.42.0.50
+
+```
+
+### 3. Start Backend & Dashboard
+
+**Option A — Single-command launch:**
+
+```bash
+./dev.sh
+
+```
+
+**Option B — Separate terminals:**
+
+```bash
+# Terminal 1: FastAPI backend (:8000 reachable at 10.42.0.1:8000)
 cd backend
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
@@ -65,7 +94,95 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd frontend
 npm install
 npm run dev -- --host 0.0.0.0
-Open http://localhost:5173 and keep Simulate ESP32 Stream unchecked to view live hardware telemetry.Failsafe State Machine & RecoveryStateTrigger ConditionHardware & Telemetry BehaviorIDLE (NORMAL)Flow < 0.25 L/min (MIN_FLOW_THRESHOLD)Valve remains open (GPIO 26 HIGH); continuousFlowSec resets to 0s. Stopping an active stream increments normalUseCycles and closes the active UsageCycle.FLOWING (NORMAL / WARNING)Flow >= 0.25 L/minAccumulates continuousFlowSec and lifetimeVolumeLitres (Hz / 7.5). At >= 5s (FAULT_LIMIT_SEC / 2), ESP32 reports "WARNING".FAULT_LOCKED (LOCKED)continuousFlowSec >= 10s (FAULT_LIMIT_SEC)lockValveAndWaitForReset() de-energizes relay (GPIO 26 LOW) to snap the NC valve shut, holds Red LED ON (GPIO 25 LOW), pulses buzzer every 350 ms (GPIO 27 LOW), and posts "LOCKED" every 1.5s.Dual Recovery (RESET)GPIO 33 pushbutton press+release or Dashboard Remote Unlock ({"reset": true})Silences buzzer, turns off fault LED, clears session counters, re-energizes relay to open valve, and posts "NORMAL" to /api/telemetry.Hardware Bill of Materials & PinoutESP32 (38-Pin DevKit) Pin MappingComponentESP32 PinFirmware ConstantMode / PolarityWiring & Electrical NotesYF-S201 Flow SensorGPIO 4FLOW_SENSOR_PININPUT_PULLUP, RISING ISR5V pulse stepped down to 3.3V via 10kΩ / 20kΩ voltage divider; 7.5 Hz per L/min5V Single-Channel RelayGPIO 26VALVE_RELAY_PINOUTPUT (RELAY_ACTIVE_LOW = false)HIGH energizes coil to open 12V NC solenoid valve; LOW cuts power to lock shutActive-LOW 3-Pin BuzzerGPIO 27BUZZER_PINOUTPUT (BUZZER_ACTIVE_LOW = true)Pulses every 350 ms (LOW = ON) during FAULT_LOCKEDRed Fault LEDGPIO 25FAULT_LED_PINOUTPUT (LED_ACTIVE_LOW = true)Anode to 3V3 via series resistor, cathode to GPIO 25; solid ON when LOWManual Reset PushbuttonGPIO 33RESET_BTN_PININPUT_PULLUP (to GND)Active-LOW physical unlock with 50 ms debounce + release checkUSB-UART SerialGPIO 1 / 3Serial115200 baud250 ms boot self-test pulse and 1s tabular flow logsPower & Protection RailsComponentFunction12V 2A DC AdapterPrimary power rail supplying the 12V NC solenoid valve and LM2596 buck inputLM2596 5V Buck ConverterRegulates 12V down to 5.0V for ESP32 VIN, YF-S201 VCC, and relay coil (common GND shared)12V NC Solenoid ValveWired across relay COM + NO so power loss or fault lock immediately stops water flow1N4007 Flyback DiodeReverse-biased across solenoid valve terminals (cathode stripe to +12V switched side) to clamp inductive spikes10kΩ & 20kΩ ResistorsVoltage divider protecting GPIO 4 (3.3V tolerant) from YF-S201 5V pulsesAPI & WebSocket ReferenceCORS is enabled for all origins (*). The backend serves both direct ESP32/diagnostic endpoints and the /api/v1/* + WebSocket endpoints used by zen-control-frontend:Method & PathConsumerDescriptionPOST /api/telemetryESP32Ingests telemetry packet, updates state/history/cycles/faults, and returns {"reset": <bool>} (atomically cleared after delivery)GET /api/statusDiagnostics / RESTReturns live tap-node-01 state, online (last_seen < 5s), and last 30 history samplesPOST /api/resetDiagnostics / RESTQueues reset = True for the next ESP32 telemetry responseGET /api/devices/tap-node-01RESTReturns status and history payload for tap-node-01POST /api/devices/tap-node-01/resetRESTQueues reset = True for tap-node-01GET /healthHealthcheckReturns {"status": "ok"}GET /api/v1/devices/tap-node-01zen-control-frontendReturns Device metadata (state, valve_open, online, thresholds)POST /api/v1/devices/tap-node-01/resetzen-control-frontendQueues RESET_FAULT command delivered via /api/telemetryGET /api/v1/analytics/tap-node-01/summaryzen-control-frontendReturns live_flow_lpm, session_volume_l, lifetime_dispensed_l, estimated_water_saved_l, and timer limitsGET /api/v1/analytics/tap-node-01/telemetryzen-control-frontendReturns up to 60 recent TelemetryPacket samples for the live chartGET /api/v1/analytics/tap-node-01/faultszen-control-frontendReturns in-memory FaultEvent recordsGET /api/v1/analytics/tap-node-01/cycleszen-control-frontendReturns in-memory UsageCycle recordsWS /ws/devices/tap-node-01zen-control-frontendStreams TELEMETRY, STATE_CHANGE, COMMAND_ACK, CONFIG_UPDATED, and PING/PONG framesSample ESP32 Telemetry Exchange (POST /api/telemetry)Request (ESP32 → FastAPI):JSON{
+
+```
+
+Open `http://localhost:5173` and keep **Simulate ESP32 Stream** unchecked to view live hardware telemetry.
+
+---
+
+## Failsafe State Machine & Recovery
+
+| State | Trigger Condition | Hardware & Telemetry Behavior |
+| --- | --- | --- |
+| **`IDLE` (`NORMAL`)** | Flow `< 0.25 L/min` (`MIN_FLOW_THRESHOLD`) | Valve remains open (`GPIO 26` `HIGH`); `continuousFlowSec` resets to `0s`. Stopping an active stream increments `normalUseCycles` and closes the active `UsageCycle`. |
+| **`FLOWING` (`NORMAL` / `WARNING`)** | Flow `>= 0.25 L/min` | Accumulates `continuousFlowSec` and `lifetimeVolumeLitres` (`Hz / 7.5`). At `>= 5s` (`FAULT_LIMIT_SEC / 2`), ESP32 reports `"WARNING"`. |
+| **`FAULT_LOCKED` (`LOCKED`)** | `continuousFlowSec >= 10s` (`FAULT_LIMIT_SEC`) | `lockValveAndWaitForReset()` de-energizes relay (`GPIO 26` `LOW`) to snap the NC valve shut, holds Red LED ON (`GPIO 25` `LOW`), pulses buzzer every `350 ms` (`GPIO 27` `LOW`), and posts `"LOCKED"` every `1.5s`. |
+| **Dual Recovery (`RESET`)** | `GPIO 33` pushbutton press+release **or** Dashboard **Remote Unlock** (`{"reset": true}`) | Silences buzzer, turns off fault LED, clears session counters, re-energizes relay to open valve, and posts `"NORMAL"` to `/api/telemetry`. |
+
+---
+
+## Complete Pin-to-Pin Wiring & Plumbing Reference
+
+### 1. Power Distribution Rails (`12V`, `5.0V` & Common Ground)
+
+| Source Rail / Pin | Destination Connection | Notes |
+| --- | --- | --- |
+| **12V DC Adapter (`+`)** | Splits to **LM2596 `IN+**` and **Relay `COM**` (middle screw terminal) | Main 12V supply for buck input and solenoid switched common |
+| **12V DC Adapter (`-`)** | Splits to **LM2596 `IN-**`, **12V Solenoid Valve (`Wire 2`)**, and **Breadboard Blue (`-`) Common GND Rail** | Shared ground reference across 12V, 5V, and 3.3V domains |
+| **LM2596 Buck Converter `OUT+**` | **Breadboard Red (`+`) 5V Rail** | Dial output trimpot to `5.0V` before connecting logic boards |
+| **LM2596 Buck Converter `OUT-**` | **Breadboard Blue (`-`) Common GND Rail** | Common ground return |
+| **ESP32 `V5` (or `VIN`)** | **Breadboard Red (`+`) 5V Rail** | Disconnect when flashing via USB, or power via USB during serial monitoring |
+| **ESP32 `GND**` | **Breadboard Blue (`-`) Common GND Rail** | Common ground reference for GPIO signals |
+| **ESP32 `3V3**` | **3-Pin Buzzer `VCC**` and **Red LED Anode (`+`)** (via `220Ω` resistor) | Regulated 3.3V supply for active-LOW indicators |
+
+### 2. ESP32 (38-Pin DevKit) GPIO Pinout Table
+
+| Component | Component Pin / Wire | ESP32 Pin | Intermediate Component / Polarity |
+| --- | --- | --- | --- |
+| **YF-S201 Flow Sensor** | Red (`VCC`) | — | `5.0V` Red Rail |
+|  | Black (`GND`) | — | Common `GND` Rail |
+|  | Yellow (`Signal`) | **`GPIO 4`** | Through `10kΩ / 20kΩ` voltage divider (`Yellow → 10kΩ → G4 tap → 20kΩ [two 10kΩ in series] → GND`) |
+| **5V 1-Channel Relay** | `VCC` | — | `5.0V` Red Rail |
+|  | `GND` | — | Common `GND` Rail |
+|  | `IN` | **`GPIO 26`** | Direct jumper (`RELAY_ACTIVE_LOW = false`) |
+| **12V NC Solenoid Valve** | `Wire 1` (`+12V` switched) | — | Relay `NO` screw terminal |
+|  | `Wire 2` (`12V -`) | — | 12V Adapter `-` |
+| **1N4007 Flyback Diode** | Silver Band (Cathode) | — | Relay `NO` (`+12V`) — bridged directly across the two solenoid valve wires |
+|  | Black Body (Anode) | — | 12V Adapter `-` |
+| **Red Fault LED** | Long Leg (Anode `+`) | — | `220Ω` resistor → ESP32 `3V3` |
+|  | Short Leg (Cathode `-`) | **`GPIO 25`** | Direct jumper (`LED_ACTIVE_LOW = true` — solid ON when valve locks) |
+| **3-Pin Active-LOW Buzzer** | `VCC` | — | ESP32 `3V3` |
+|  | `GND` | — | Common `GND` Rail |
+|  | `I/O` | **`GPIO 27`** | Direct jumper (`BUZZER_ACTIVE_LOW = true` — pulses every `350 ms` on fault) |
+| **Manual Reset Pushbutton** | Corner Pin 1 | **`GPIO 33`** | Direct jumper (`INPUT_PULLUP` enabled in firmware) |
+|  | Diagonally Opposite Pin 2 | — | Common `GND` Rail |
+
+### 3. Physical Plumbing Stack (Top-to-Bottom Vertical Flow)
+
+1. **Water Supply Inlet** — Pressurized tap line or elevated `1.5–2 m` gravity head
+2. **YF-S201 Flow Sensor** — Mounted upstream with molded flow arrow pointing **downward**
+3. **12V NC Solenoid Valve** — Mounted directly below the sensor with molded flow arrow pointing **downward**
+4. **Tap Outlet** — Dispensing nozzle
+
+---
+
+## API & WebSocket Reference
+
+CORS is enabled for all origins (`*`). The backend serves both direct ESP32/diagnostic endpoints and the `/api/v1/*` + WebSocket endpoints used by `zen-control-frontend`:
+
+| Method & Path | Consumer | Description |
+| --- | --- | --- |
+| `POST /api/telemetry` | ESP32 | Ingests telemetry packet, updates state/history/cycles/faults, and returns `{"reset": <bool>}` (atomically cleared after delivery) |
+| `GET /api/status` | Diagnostics / REST | Returns live `tap-node-01` state, `online` (`last_seen < 5s`), and last `30` `history` samples |
+| `POST /api/reset` | Diagnostics / REST | Queues `reset = True` for the next ESP32 telemetry response |
+| `GET /api/devices/tap-node-01` | REST | Returns status and `history` payload for `tap-node-01` |
+| `POST /api/devices/tap-node-01/reset` | REST | Queues `reset = True` for `tap-node-01` |
+| `GET /health` | Healthcheck | Returns `{"status": "ok"}` |
+| `GET /api/v1/devices/tap-node-01` | `zen-control-frontend` | Returns `Device` metadata (`state`, `valve_open`, `online`, thresholds) |
+| `POST /api/v1/devices/tap-node-01/reset` | `zen-control-frontend` | Queues `RESET_FAULT` command delivered via `/api/telemetry` |
+| `GET /api/v1/analytics/tap-node-01/summary` | `zen-control-frontend` | Returns `live_flow_lpm`, `session_volume_l`, `lifetime_dispensed_l`, `estimated_water_saved_l`, and timer limits |
+| `GET /api/v1/analytics/tap-node-01/telemetry` | `zen-control-frontend` | Returns up to `60` recent `TelemetryPacket` samples for the live chart |
+| `GET /api/v1/analytics/tap-node-01/faults` | `zen-control-frontend` | Returns in-memory `FaultEvent` records |
+| `GET /api/v1/analytics/tap-node-01/cycles` | `zen-control-frontend` | Returns in-memory `UsageCycle` records |
+| `WS /ws/devices/tap-node-01` | `zen-control-frontend` | Streams `TELEMETRY`, `STATE_CHANGE`, `COMMAND_ACK`, `CONFIG_UPDATED`, and `PING`/`PONG` frames |
+
+### Sample ESP32 Telemetry Exchange (`POST /api/telemetry`)
+
+**Request (`ESP32 → FastAPI`):**
+
+```json
+{
   "device_id": "tap-node-01",
   "flow_rate_lpm": 2.400,
   "total_liters": 0.3200,
@@ -74,10 +191,24 @@ Open http://localhost:5173 and keep Simulate ESP32 Stream unchecked to view live
   "alarm_active": false,
   "status": "WARNING"
 }
-Response (FastAPI → ESP32):JSON{
+
+```
+
+**Response (`FastAPI → ESP32`):**
+
+```json
+{
   "reset": false
 }
-Repository StructurePlaintextevs-project-sem-v/
+
+```
+
+---
+
+## Repository Structure
+
+```text
+evs-project-sem-v/
 ├── assets/
 │   └── readme/
 │       ├── hero.svg                            # Project-native hardware telemetry hero banner
@@ -102,3 +233,9 @@ Repository StructurePlaintextevs-project-sem-v/
         ├── types/telemetry.ts                  # Shared TypeScript contracts & DeviceEvent union
         └── components/                         # TopNavbar, FaultBanner, ValveStatusCard, CutoffTimerGauge,
                                                 # LiveFlowChart, KpiSummaryRow, FaultHistoryTable, UsageCyclesTable, ConfigModal
+
+```
+
+```
+
+```
