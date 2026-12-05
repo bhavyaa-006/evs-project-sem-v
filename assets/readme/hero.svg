@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 310" width="1000" height="310" role="img" aria-label="Public Drinking Water Tap Leakage Isolation System Hero Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070B14" />
+      <stop offset="55%" stop-color="#0B1220" />
+      <stop offset="100%" stop-color="#0A192F" />
+    </linearGradient>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <pattern id="techGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E293B" stroke-width="1" stroke-opacity="0.5" />
+    </pattern>
+  </defs>
+
+  
+  <rect width="1000" height="310" rx="14" fill="url(#bgGrad)" />
+  <rect width="1000" height="310" rx="14" fill="url(#techGrid)" />
+  <rect x="0.75" y="0.75" width="998.5" height="308.5" rx="13.25" fill="none" stroke="#1E293B" stroke-width="1.5" />
+
+  
+  <rect x="36" y="28" width="328" height="28" rx="14" fill="#083344" fill-opacity="0.75" stroke="#06B6D4" stroke-opacity="0.6" />
+  <circle cx="54" cy="42" r="4.5" fill="#22D3EE" />
+  <text x="68" y="46" fill="#67E8F9" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700">TAP-NODE-01 · 10.42.0.50 · ESP32</text>
+
+  
+  <text x="36" y="98" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="33" font-weight="800" letter-spacing="-0.6">
+    <tspan x="36" dy="0">Public Drinking Water Tap</tspan>
+    <tspan x="36" dy="38" fill="#38BDF8">Leakage Isolation System</tspan>
+  </text>
+  <rect x="36" y="150" width="132" height="4" rx="2" fill="url(#accentLine)" />
+
+  
+  <text x="36" y="182" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="400">
+    <tspan x="36" dy="0">Offline-first ESP32 solenoid failsafe with 10s flow cutoff,</tspan>
+    <tspan x="36" dy="21">FastAPI WebSocket bridge, and zen-control-frontend.</tspan>
+  </text>
+
+  
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">
+    <rect x="36" y="242" width="136" height="32" rx="8" fill="#0F172A" stroke="#334155" />
+    <text x="104" y="262" text-anchor="middle" fill="#38BDF8">G4 · Flow ISR</text>
+
+    <rect x="182" y="242" width="144" height="32" rx="8" fill="#0F172A" stroke="#334155" />
+    <text x="254" y="262" text-anchor="middle" fill="#34D399">G26 · NC Valve</text>
+
+    <rect x="336" y="242" width="152" height="32" rx="8" fill="#0F172A" stroke="#334155" />
+    <text x="412" y="262" text-anchor="middle" fill="#FBBF24">G25/27/33 · I/O</text>
+  </g>
+
+  
+  <g transform="translate(516, 26)">
+    <rect x="0" y="0" width="448" height="258" rx="12" fill="#090E1A" stroke="#334155" stroke-width="1.2" />
+
+    
+    <rect x="0" y="0" width="448" height="36" rx="12" fill="#0F172A" />
+    <rect x="0" y="24" width="448" height="12" fill="#0F172A" />
+    <line x1="0" y1="36" x2="448" y2="36" stroke="#1E293B" />
+    <circle cx="18" cy="18" r="4.5" fill="#EF4444" />
+    <circle cx="33" cy="18" r="4.5" fill="#F59E0B" />
+    <circle cx="48" cy="18" r="4.5" fill="#10B981" />
+    <text x="66" y="22" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">ZEN-CONTROL · WS /ws/devices/tap-node-01</text>
+
+    
+    <rect x="16" y="48" width="200" height="86" rx="9" fill="#0F172A" stroke="#1E293B" />
+    <text x="28" y="67" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700">LIVE FLOW (YF-S201)</text>
+    <text x="28" y="102" fill="#38BDF8" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="29" font-weight="800">2.40 <tspan fill="#64748B" font-size="14" font-weight="600">L/min</tspan></text>
+    <text x="28" y="122" fill="#6EE7B7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">● Valve Energized (OPEN)</text>
+
+    
+    <rect x="228" y="48" width="204" height="86" rx="9" fill="#451A03" fill-opacity="0.35" stroke="#F59E0B" stroke-opacity="0.55" />
+    <text x="240" y="67" fill="#FCD34D" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700">CONTINUOUS FLOW TIMER</text>
+    <text x="240" y="102" fill="#FBBF24" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="29" font-weight="800">06s <tspan fill="#D97706" font-size="15" font-weight="600">/ 10s</tspan></text>
+    <rect x="240" y="114" width="178" height="7" rx="3.5" fill="#1E293B" />
+    <rect x="240" y="114" width="106" height="7" rx="3.5" fill="#F59E0B" />
+
+    
+    <rect x="16" y="146" width="416" height="96" rx="9" fill="#0F172A" stroke="#1E293B" />
+    <text x="28" y="166" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700">POST http://10.42.0.1:8000/api/telemetry · 200 OK</text>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5">
+      <text x="28" y="187" fill="#E2E8F0">{"device_id":"tap-node-01","status":"WARNING",</text>
+      <text x="28" y="205" fill="#E2E8F0"> "total_liters":0.3200,"valve_open":true}</text>
+
+      <rect x="28" y="214" width="186" height="20" rx="5" fill="#064E3B" fill-opacity="0.55" />
+      <text x="38" y="228" fill="#6EE7B7">← {"reset": false}</text>
+
+      <rect x="224" y="214" width="196" height="20" rx="5" fill="#1E293B" />
+      <text x="234" y="228" fill="#7DD3FC">Non-blocking HTTP (500ms)</text>
+    </g>
+  </g>
+</svg>
