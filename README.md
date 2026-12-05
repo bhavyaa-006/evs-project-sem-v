@@ -108,8 +108,7 @@ Repository StructurePlaintextevs-project-sem-v/
 ### 2. Project-Native SVG Assets (Save under `assets/readme/`)
 
 #### `assets/readme/hero.svg`
-
-```xml
+```
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 370" width="1200" height="370" role="img" aria-label="Public Drinking Water Tap Leakage Isolation System Hero Banner">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
