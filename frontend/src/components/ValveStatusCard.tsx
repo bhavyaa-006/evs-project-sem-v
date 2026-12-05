@@ -14,6 +14,7 @@ export function ValveStatusCard({ device, state, actionPending, disabled, onRese
   const fault = state === "FAULT_LOCKED";
   const open = device?.valve_open ?? false;
   const known = device !== null;
+  const canReopen = fault || (known && !open);
   return (
     <section className={`panel valve-panel ${fault ? "fault-active" : ""}`}>
       <div className="panel-heading">
@@ -32,8 +33,8 @@ export function ValveStatusCard({ device, state, actionPending, disabled, onRese
         <Indicator icon={<ShieldCheck size={15} />} label="Interlock" active={known} />
       </div>
       <div className="valve-actions">
-        <button className="button secondary" onClick={onReset} disabled={disabled || actionPending || !fault}>
-          <RotateCcw size={14} />{actionPending && fault ? "Queued…" : "Remote Unlock"}
+        <button className="button secondary" onClick={onReset} disabled={disabled || actionPending || !canReopen}>
+          <RotateCcw size={14} />{actionPending && canReopen ? "Queued…" : fault ? "Remote Unlock" : "Reopen Valve"}
         </button>
         <button className="button danger-quiet" onClick={onForceClose} disabled={disabled || actionPending || !open}>
           <X size={14} />Force Close

@@ -18,9 +18,9 @@ trap stop_processes EXIT INT TERM
 
 cd "$ROOT_DIR/backend"
 if [[ -x "$ROOT_DIR/backend/.venv/bin/uvicorn" ]]; then
-  "$ROOT_DIR/backend/.venv/bin/uvicorn" app.main:app --reload --host 0.0.0.0 --port 8000 &
+  "$ROOT_DIR/backend/.venv/bin/uvicorn" main:app --reload --host 0.0.0.0 --port 8000 &
 else
-  uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 &
+  uvicorn main:app --reload --host 0.0.0.0 --port 8000 &
 fi
 BACKEND_PID=$!
 

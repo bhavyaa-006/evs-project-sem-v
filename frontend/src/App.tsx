@@ -182,7 +182,7 @@ function App() {
         lifetime_litres: 0,
         continuous_flow_sec: flowing ? step % 8 : 0,
         valve_open: true,
-        fault_limit_sec: device?.fault_limit_sec ?? 300,
+        fault_limit_sec: device?.fault_limit_sec ?? 10,
         min_flow_threshold: device?.min_flow_threshold ?? 0.1,
       };
       appendTelemetry(packet);
@@ -214,7 +214,7 @@ function App() {
         : await api.sendForceClose(selectedDeviceId);
       const valveTarget = commandType === "RESET_FAULT";
       setPendingCommand({ commandId: command.command_id, commandType, valveTarget });
-      notify(`Queued for ESP32… ${commandType === "RESET_FAULT" ? "Remote unlock" : "Force close"} command #${command.command_id}.`);
+      notify(`Queued for ESP32… ${commandType === "RESET_FAULT" ? (faultLocked ? "Remote unlock" : "Reopen valve") : "Force close"} command #${command.command_id}.`);
     } catch (error) {
       notify(errorText(error), "error");
     } finally {

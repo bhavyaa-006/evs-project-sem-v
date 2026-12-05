@@ -94,7 +94,7 @@ export function useDeviceSocket(deviceId: string, enabled = true) {
       location_name: next.location_name ?? current?.location_name ?? next.device_id,
       state: next.state ?? current?.state ?? "IDLE",
       valve_open: next.valve_open ?? current?.valve_open ?? true,
-      fault_limit_sec: next.fault_limit_sec ?? current?.fault_limit_sec ?? 300,
+      fault_limit_sec: next.fault_limit_sec ?? current?.fault_limit_sec ?? 10,
       min_flow_threshold: next.min_flow_threshold ?? current?.min_flow_threshold ?? 0,
       calibration_factor: next.calibration_factor ?? current?.calibration_factor ?? 1,
       last_seen: next.last_seen ?? current?.last_seen ?? null,
